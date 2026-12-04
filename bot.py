@@ -32,7 +32,7 @@ async def cmd_start(message: Message, state: FSMContext):
     await message.answer(
         f"Приветик! Просьба ознакомиться с информацией тут - {config.LINK_INFO}\n\n"
         f"Далее ты можешь заказать свой персональный журнал. Что хочешь сделать?\n\n"
-        f"Также наши отзывы: {config.LINK_REVIEWS}",
+        f"Наши отзывы: {config.LINK_REVIEWS}",
         reply_markup=kb.get_main_menu()
     )
 
@@ -41,7 +41,7 @@ async def start_order(callback: CallbackQuery, state: FSMContext):
     await state.set_state(OrderStates.choosing_format)
     await callback.message.edit_text(
         "Отлично! Выбери формат журнала:\n\n"
-        "Электронный — мы пришлем красивый PDF-файл, который можно распечатать где угодно.\n"
+        "Электронный — мы пришлем PDF-файл, который можно распечатать в любой типографии.\n"
         "Печатный — мы сами распечатаем и отправим в ближайший к вам пункт выдачи Ozon.",
         reply_markup=kb.get_format_menu()
     )
