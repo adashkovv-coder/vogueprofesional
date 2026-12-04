@@ -42,7 +42,7 @@ async def start_order(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_text(
         "Отлично! Выбери формат журнала:\n\n"
         "Электронный — мы пришлем PDF-файл, который можно распечатать в любой типографии.\n"
-        "Печатный — мы сами распечатаем и отправим в ближайший к вам пункт выдачи Ozon.",
+        "Печатный — мы распечатаем и отправим в ближайший к вам пункт выдачи Ozon.",
         reply_markup=kb.get_format_menu()
     )
     await callback.answer()
