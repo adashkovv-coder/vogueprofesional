@@ -56,7 +56,6 @@ async def choose_speed(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_text(text, reply_markup=kb.get_speed_menu(is_print))
     await callback.answer()
 
-# СЮДА ПРИЛЕТАЕТ ВЫБОР СРОКА И МЫ СРАЗУ КИДАЕМ ССЫЛКУ НА ШАБЛОНЫ
 @dp.callback_query(F.data.startswith("speed_"))
 async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     speed = "Срочный" if callback.data == "speed_urgent" else "Стандартный"
@@ -72,36 +71,57 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_text(text, reply_markup=kb.get_templates_menu())
     await callback.answer()
 
-# КЛИЕНТ ВЫБИРАЕТ "СОБРАТЬ СВОЙ ПЕРСОНАЛЬНЫЙ"
+# СЮДА ПРИХОДИТ НАЖАТИЕ "СОБРАТЬ СВОЙ ПЕРСОНАЛЬНЫЙ"
 @dp.callback_query(F.data == "tmpl_custom")
 async def custom_template(callback: CallbackQuery, state: FSMContext):
+    # Включаем режим ожидания данных
     await state.set_state(OrderStates.waiting_for_data)
-    await callback.message.edit_text(
+    
+    text = (
         "Отлично! Мы соберем для тебя уникальный журнал.\n\n"
-        "Напиши в ответном сообщении всю информацию, которую хочешь видеть в журнале (имена, тексты), а также ссылку на облако с фотографиями (Яндекс.Диск, Google Drive и т.д.).\n\n"
+        "Пожалуйста, пришли в этот чат всю информацию, которую хочешь видеть в журнале (имена, тексты), "
+        "а также ссылку на облако с фотографиями (Яндекс.Диск, Google Drive) или прикрепи сами фотографии.\n\n"
         "Когда все отправишь, напиши слово 'Готово'."
     )
+    
+    await callback.message.edit_text(text)
     await callback.answer()
 
+# ОБРАБОТКА СООБЩЕНИЙ ОТ КЛИЕНТА
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
     
+    # Если клиент написал "Готово" (игнорируем регистр букв)
     if message.text and message.text.lower() == "готово":
         final_text = (
             f"НОВАЯ ЗАЯВКА!\n\n"
             f"Клиент: {message.from_user.full_name} (@{message.from_user.username})\n"
             f"Формат: {user_data.get('format')}\n"
             f"Срок: {user_data.get('speed')}\n\n"
-            f"ДАННЫЕ ОТ КЛИЕНТА:\n"
-            f"{message.text}" 
+            f"Клиент написал 'Готово'. Все присланные им данные и фото пересланы выше."
         )
+        # Отправляем уведомление вам (Админу)
         await bot.send_message(config.ADMIN_ID, final_text)
+        
+        # Отвечаем клиенту
         await message.answer("Мы приняли ваш заказ! Скоро мы с тобой свяжемся, чтобы сделать для тебя самый лучший подарок 🤍")
+        
+        # Очищаем состояние (завершаем заказ)
         await state.clear()
+    
     else:
-        await message.answer("Данные получены! Если вы всё отправили, напишите слово 'Готово'.")
+        # Если клиент присылает данные (текст, фото, документы), мы пересылаем это вам (Админу)
+        # чтобы вы видели, что он пишет в процессе
+        try:
+            await message.forward(config.ADMIN_ID)
+            # Опционально: можно написать клиенту, что данные получены, но мы просили написать "Готово"
+            # await message.answer("Данные получены! Если вы всё отправили, напишите слово 'Готово'.")
+        except Exception as e:
+            # Если пересылка не удалась (например, админ заблокировал бота)
+            await message.answer("Не удалось переслать данные, но вы можете продолжать. Напишите 'Готово', когда закончите.")
 
+# ОСТАЛЬНЫЕ ОБРАБОТЧИКИ (Дизайнер, Кнопки Назад)
 @dp.callback_query(F.data == "call_designer")
 async def call_designer(callback: CallbackQuery):
     await callback.message.answer(
