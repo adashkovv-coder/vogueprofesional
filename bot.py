@@ -79,6 +79,7 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_text(text, reply_markup=kb.get_templates_menu())
     await callback.answer()
 
+# --- ИСПРАВЛЕННАЯ ФУНКЦИЯ ---
 @dp.callback_query(F.data == "tmpl_custom")
 async def custom_template(callback: CallbackQuery, state: FSMContext):
     await state.set_state(OrderStates.waiting_for_data)
@@ -90,12 +91,17 @@ async def custom_template(callback: CallbackQuery, state: FSMContext):
         "Когда все отправишь, напиши слово 'Готово'."
     )
     
-    # Удаляем предыдущее сообщение с кнопками, чтобы они не мешали
-    await callback.message.delete()
+    try:
+        # Убираем кнопки у предыдущего сообщения (оно остается в чате, но без кнопок)
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass # Игнорируем ошибку, если сообщение уже нельзя изменить
+        
     # Отправляем новое сообщение с инструкцией
     await callback.message.answer(text)
     
     await callback.answer()
+# ---------------------------
 
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
