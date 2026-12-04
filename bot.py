@@ -90,13 +90,18 @@ async def custom_template(callback: CallbackQuery, state: FSMContext):
         "Когда все отправишь, напиши слово 'Готово'."
     )
     
-    await callback.message.edit_text(text)
+    # Удаляем предыдущее сообщение с кнопками, чтобы они не мешали
+    await callback.message.delete()
+    # Отправляем новое сообщение с инструкцией
+    await callback.message.answer(text)
+    
     await callback.answer()
 
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
     
+    # Если клиент написал "Готово" (игнорируем регистр букв)
     if message.text and message.text.lower() == "готово":
         user_link = get_user_link(message.from_user)
 
@@ -114,6 +119,7 @@ async def process_final_data(message: Message, state: FSMContext):
         await message.answer("Мы приняли ваш заказ! Скоро мы с тобой свяжемся, чтобы сделать для тебя самый лучший подарок 🤍")
         await state.clear()
     else:
+        # Пересылаем данные админу
         try:
             await message.forward(config.ADMIN_ID)
         except Exception as e:
