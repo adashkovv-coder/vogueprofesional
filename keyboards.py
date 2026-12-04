@@ -24,15 +24,3 @@ def get_speed_menu(is_print=False):
     kb.append([InlineKeyboardButton(text="Срочно (сегодня, +800 руб.)", callback_data="speed_urgent")])
     kb.append([InlineKeyboardButton(text="Назад", callback_data="back_to_format")])
     return InlineKeyboardMarkup(inline_keyboard=kb)
-
-# Меню, которое появляется сразу после выбора срока
-def get_templates_menu():
-    kb = [
-        [InlineKeyboardButton(text="Собрать свой персональный", callback_data="tmpl_custom")],
-        [InlineKeyboardButton(text="Позвать дизайнера", callback_data="call_designer")],
-        [InlineKeyboardButton(text="Назад", callback_data="back_to_speed")]
-    ]
-    return InlineKeyboardMarkup(inline_keyboard=kb)
-
-def get_back_to_main():
-    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="В главное меню", callback_data="back_to_main")]])
