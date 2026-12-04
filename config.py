@@ -1,7 +1,7 @@
 # Вставь свой токен от BotFather
-BOT_TOKEN = "ТВОЙ_ТОКЕН_ЗДЕСЬ"
+BOT_TOKEN = "9234201183:AAGjj2APWfnVIvkse2v3feM2F_Sqb7L_kpU"
 # Вставь свой Telegram ID (узнать у @userinfobot)
-ADMIN_ID = 123456789 
+ADMIN_ID = 8829457597 
 
 # Ссылки
 LINK_INFO = "https://t.me/Nkssmazotz"
