@@ -57,7 +57,7 @@ async def choose_speed(callback: CallbackQuery, state: FSMContext):
     if not is_print:
         text = "Вы выбрали электронный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
     else:
-        text = "Вы выбрали печатный формат, который приедет в ваш ближайший Ozon.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
+        text = "Вы выбрали печатный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
         
     await callback.message.edit_text(text, reply_markup=kb.get_speed_menu(is_print))
     await callback.answer()
