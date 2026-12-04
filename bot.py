@@ -20,12 +20,10 @@ class OrderStates(StatesGroup):
 bot = Bot(token=config.BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 
-# Вспомогательная функция для получения кликабельной ссылки на пользователя
 def get_user_link(user):
     if user.username:
         return f"@{user.username}"
     else:
-        # Создает внутреннюю ссылку Telegram (работает, даже если нет юзернейма)
         return f"<a href='tg://user?id={user.id}'>{user.full_name}</a>"
 
 @dp.message(CommandStart())
@@ -69,45 +67,26 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     speed = "Срочный" if callback.data == "speed_urgent" else "Стандартный"
     await state.update_data(speed=speed)
     
+    # Сразу переводим бота в режим ожидания данных
+    await state.set_state(OrderStates.waiting_for_data)
+    
     text = (
         "Супер! Здесь ты можешь выбрать шаблоны для своего журнала:\n\n"
         f"{config.LINK_TEMPLATES}\n\n"
         "В канале выше есть как готовые шаблоны, так и поштучные шаблоны, их можно менять, добавлять и делать все на что хватит вашей фантазии.\n\n"
-        "Как будем делать твой журнал?"
-    )
-    
-    await callback.message.edit_text(text, reply_markup=kb.get_templates_menu())
-    await callback.answer()
-
-# --- ИСПРАВЛЕННАЯ ФУНКЦИЯ ---
-@dp.callback_query(F.data == "tmpl_custom")
-async def custom_template(callback: CallbackQuery, state: FSMContext):
-    await state.set_state(OrderStates.waiting_for_data)
-    
-    text = (
-        "Отлично! Мы соберем для тебя уникальный журнал.\n\n"
-        "Пожалуйста, пришли в этот чат всю информацию, которую хочешь видеть в журнале (имена, тексты), "
+        "Пожалуйста, пришли в этот чат информацию, которую хочешь видеть в журнале (имена, тексты), "
         "а также ссылку на облако с фотографиями (Яндекс.Диск, Google Drive) или прикрепи сами фотографии.\n\n"
         "Когда все отправишь, напиши слово 'Готово'."
     )
     
-    try:
-        # Убираем кнопки у предыдущего сообщения (оно остается в чате, но без кнопок)
-        await callback.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass # Игнорируем ошибку, если сообщение уже нельзя изменить
-        
-    # Отправляем новое сообщение с инструкцией
-    await callback.message.answer(text)
-    
+    # Отправляем текст БЕЗ кнопок (reply_markup не передаем)
+    await callback.message.edit_text(text)
     await callback.answer()
-# ---------------------------
 
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
     
-    # Если клиент написал "Готово" (игнорируем регистр букв)
     if message.text and message.text.lower() == "готово":
         user_link = get_user_link(message.from_user)
 
@@ -119,13 +98,10 @@ async def process_final_data(message: Message, state: FSMContext):
             f"Клиент написал 'Готово'. Все присланные им данные и фото пересланы выше."
         )
         
-        # Отправляем админу с HTML-разметкой
         await bot.send_message(config.ADMIN_ID, final_text, parse_mode="HTML")
-        
         await message.answer("Мы приняли ваш заказ! Скоро мы с тобой свяжемся, чтобы сделать для тебя самый лучший подарок 🤍")
         await state.clear()
     else:
-        # Пересылаем данные админу
         try:
             await message.forward(config.ADMIN_ID)
         except Exception as e:
