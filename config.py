@@ -1,6 +1,6 @@
 import os
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "9234201183:AAGjj2APWfnVIvkse2v3feM2F_Sqb7L_kpU")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9234201183:AAHbHoxpwTFR2_yF1hMT_EO1OenRbAbZRq4")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", 8829457597))
 
 # Ссылки
