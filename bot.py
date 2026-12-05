@@ -13,13 +13,17 @@ import keyboards as kb
 
 logging.basicConfig(level=logging.INFO)
 
+# ВПИСЫВАЕМ НОВЫЙ ТОКЕН ПРЯМО СЮДА
+BOT_TOKEN = "9234201183:AAECHKqBr-unHgUAgzgL2DUWCT8NyEAe4w4"
+
 class OrderStates(StatesGroup):
     choosing_format = State()
     choosing_speed = State()
-    waiting_for_date = State() # Новое состояние для ожидания даты
+    waiting_for_date = State()
     waiting_for_data = State()
 
-bot = Bot(token=config.BOT_TOKEN)
+# Инициализация бота
+bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 
 def get_user_link(user):
@@ -57,21 +61,18 @@ async def choose_speed(callback: CallbackQuery, state: FSMContext):
     if format_type == "Электронный":
         await state.set_state(OrderStates.choosing_speed)
         text = "Вы выбрали электронный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
-        # Вызываем функцию с приставкой _electro
         await callback.message.edit_text(text, reply_markup=kb.get_speed_menu_electro())
     else:
-        # Если выбрали печатный - переводим в состояние ожидания даты
+        # Для печатной версии - запрос даты без кнопок
         await state.set_state(OrderStates.waiting_for_date)
         text = (
             "Вы выбрали печатный формат.\n\n"
             "Пожалуйста, напишите дату в формате **ДД.ММ.ГГ** (например, 04.07.25), к которой вам нужен журнал."
         )
-        # ВАЖНО: reply_markup=None стирает старые кнопки с сообщения
         await callback.message.edit_text(text, parse_mode="Markdown", reply_markup=None)
         
     await callback.answer()
 
-# Обработка нажатий кнопок скорости (только для электронной версии)
 @dp.callback_query(F.data.startswith("speed_"))
 async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     speed = "Срочный" if callback.data == "speed_urgent" else "Стандартный"
@@ -89,7 +90,7 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_text(text)
     await callback.answer()
 
-# Обработка ввода даты (для печатной версии)
+# Обработка ввода даты
 @dp.message(OrderStates.waiting_for_date)
 async def process_date_input(message: Message, state: FSMContext):
     date_text = message.text.strip()
@@ -110,6 +111,7 @@ async def process_date_input(message: Message, state: FSMContext):
     else:
         await message.answer("Пожалуйста, введи дату в правильном формате: ДД.ММ.ГГ (например, 04.07.25)")
 
+# Сбор данных и "Готово"
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
@@ -163,7 +165,7 @@ async def back_to_format(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 async def main():
-    print("Бот запущен...")
+    print("Бот запущен с НОВЫМ токеном...")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
