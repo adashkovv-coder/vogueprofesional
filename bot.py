@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import Message, CallbackQuery
@@ -15,6 +16,7 @@ logging.basicConfig(level=logging.INFO)
 class OrderStates(StatesGroup):
     choosing_format = State()
     choosing_speed = State()
+    waiting_for_date = State() # Новое состояние для ожидания даты
     waiting_for_data = State()
 
 bot = Bot(token=config.BOT_TOKEN)
@@ -51,23 +53,29 @@ async def start_order(callback: CallbackQuery, state: FSMContext):
 async def choose_speed(callback: CallbackQuery, state: FSMContext):
     format_type = "Электронный" if callback.data == "format_pdf" else "Печатный"
     await state.update_data(format=format_type)
-    await state.set_state(OrderStates.choosing_speed)
     
-    is_print = format_type == "Печатный"
-    if not is_print:
+    if format_type == "Электронный":
+        await state.set_state(OrderStates.choosing_speed)
         text = "Вы выбрали электронный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
+        await callback.message.edit_text(text, reply_markup=kb.get_speed_menu_electro())
     else:
-        text = "Вы выбрали печатный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
+        # Если выбрали печатный - переводим в состояние ожидания даты
+        await state.set_state(OrderStates.waiting_for_date)
+        text = (
+            "Вы выбрали печатный формат.\n\n"
+            "Пожалуйста, напишите дату в формате **ДД.ММ.ГГ** (например, 04.07.25), к которой вам нужен журнал."
+        )
+        # Отправляем сообщение без кнопок
+        await callback.message.edit_text(text, parse_mode="Markdown")
         
-    await callback.message.edit_text(text, reply_markup=kb.get_speed_menu(is_print))
     await callback.answer()
 
+# Обработка нажатий кнопок скорости (только для электронной версии)
 @dp.callback_query(F.data.startswith("speed_"))
 async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     speed = "Срочный" if callback.data == "speed_urgent" else "Стандартный"
     await state.update_data(speed=speed)
     
-    # Сразу переводим бота в режим ожидания данных
     await state.set_state(OrderStates.waiting_for_data)
     
     text = (
@@ -77,10 +85,31 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
         "Когда все отправишь, напиши слово «Готово»."
     )
     
-    # Отправляем текст БЕЗ кнопок (reply_markup не передаем)
     await callback.message.edit_text(text)
     await callback.answer()
 
+# Обработка ввода даты (для печатной версии)
+@dp.message(OrderStates.waiting_for_date)
+async def process_date_input(message: Message, state: FSMContext):
+    date_text = message.text.strip()
+    
+    # Проверяем, ввел ли пользователь дату в формате ДД.ММ.ГГ или ДД.ММ.ГГГГ
+    if re.match(r'^\d{2}\.\d{2}\.\d{2,4}$', date_text):
+        await state.update_data(speed=f"К дате: {date_text}")
+        await state.set_state(OrderStates.waiting_for_data)
+        
+        text = (
+            "Отлично, дата зафиксирована!\n\n"
+            "Теперь здесь ты можешь выбрать шаблоны для своего журнала:\n\n"
+            f"{config.LINK_TEMPLATES}\n\n"
+            "В канале выше есть как готовые шаблоны, так и поштучные шаблоны, их можно менять, добавлять и делать все на что хватит вашей фантазии.\n\n"
+            "Когда все отправишь, напиши слово «Готово»."
+        )
+        await message.answer(text)
+    else:
+        await message.answer("Пожалуйста, введи дату в правильном формате: ДД.ММ.ГГ (например, 04.07.25)")
+
+# Обработка остальных сообщений (сбор данных и "Готово")
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
@@ -131,14 +160,6 @@ async def back_to_main(callback: CallbackQuery, state: FSMContext):
 async def back_to_format(callback: CallbackQuery, state: FSMContext):
     await state.set_state(OrderStates.choosing_format)
     await callback.message.edit_text("Выбери формат журнала:", reply_markup=kb.get_format_menu())
-    await callback.answer()
-
-@dp.callback_query(F.data == "back_to_speed")
-async def back_to_speed(callback: CallbackQuery, state: FSMContext):
-    data = await state.get_data()
-    is_print = data.get("format") == "Печатный"
-    await state.set_state(OrderStates.choosing_speed)
-    await callback.message.edit_text("Выберите срок:", reply_markup=kb.get_speed_menu(is_print))
     await callback.answer()
 
 async def main():
