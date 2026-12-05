@@ -57,6 +57,7 @@ async def choose_speed(callback: CallbackQuery, state: FSMContext):
     if format_type == "Электронный":
         await state.set_state(OrderStates.choosing_speed)
         text = "Вы выбрали электронный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
+        # Вызываем функцию с приставкой _electro
         await callback.message.edit_text(text, reply_markup=kb.get_speed_menu_electro())
     else:
         # Если выбрали печатный - переводим в состояние ожидания даты
@@ -65,8 +66,8 @@ async def choose_speed(callback: CallbackQuery, state: FSMContext):
             "Вы выбрали печатный формат.\n\n"
             "Пожалуйста, напишите дату в формате **ДД.ММ.ГГ** (например, 04.07.25), к которой вам нужен журнал."
         )
-        # Отправляем сообщение без кнопок
-        await callback.message.edit_text(text, parse_mode="Markdown")
+        # ВАЖНО: reply_markup=None стирает старые кнопки с сообщения
+        await callback.message.edit_text(text, parse_mode="Markdown", reply_markup=None)
         
     await callback.answer()
 
@@ -93,7 +94,7 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
 async def process_date_input(message: Message, state: FSMContext):
     date_text = message.text.strip()
     
-    # Проверяем, ввел ли пользователь дату в формате ДД.ММ.ГГ или ДД.ММ.ГГГГ
+    # Проверяем формат ДД.ММ.ГГ или ДД.ММ.ГГГГ
     if re.match(r'^\d{2}\.\d{2}\.\d{2,4}$', date_text):
         await state.update_data(speed=f"К дате: {date_text}")
         await state.set_state(OrderStates.waiting_for_data)
@@ -109,7 +110,6 @@ async def process_date_input(message: Message, state: FSMContext):
     else:
         await message.answer("Пожалуйста, введи дату в правильном формате: ДД.ММ.ГГ (например, 04.07.25)")
 
-# Обработка остальных сообщений (сбор данных и "Готово")
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
