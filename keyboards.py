@@ -15,12 +15,11 @@ def get_format_menu():
     ]
     return InlineKeyboardMarkup(inline_keyboard=kb)
 
-def get_speed_menu(is_print=False):
-    kb = []
-    if not is_print:
-        kb.append([InlineKeyboardButton(text="Стандарт (от 3 до 6 дней)", callback_data="speed_standard")])
-    else:
-        kb.append([InlineKeyboardButton(text="Стандарт (дизайн 3-6 дней, доставка 5-20 дней)", callback_data="speed_standard")])
-    kb.append([InlineKeyboardButton(text="Срочно (сегодня, +800 руб.)", callback_data="speed_urgent")])
-    kb.append([InlineKeyboardButton(text="Назад", callback_data="back_to_format")])
+def get_speed_menu_electro():
+    # Меню для ЭЛЕКТРОННОЙ версии
+    kb = [
+        [InlineKeyboardButton(text="Стандарт (от 3 до 6 дней)", callback_data="speed_standard")],
+        [InlineKeyboardButton(text="Срочно (сегодня, +800 руб.)", callback_data="speed_urgent")],
+        [InlineKeyboardButton(text="Назад", callback_data="back_to_format")]
+    ]
     return InlineKeyboardMarkup(inline_keyboard=kb)
