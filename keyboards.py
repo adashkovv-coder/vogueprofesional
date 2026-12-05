@@ -15,7 +15,7 @@ def get_format_menu():
     ]
     return InlineKeyboardMarkup(inline_keyboard=kb)
 
-# Меню кнопок ТОЛЬКО для электронной версии
+# ВАЖНО: Эта функция теперь называется иначе, чтобы бот не смог случайно вызвать старую
 def get_speed_menu_electro():
     kb = [
         [InlineKeyboardButton(text="Стандарт (от 3 до 6 дней)", callback_data="speed_standard")],
