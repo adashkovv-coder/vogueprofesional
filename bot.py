@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+import os
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import Message, CallbackQuery
@@ -13,8 +14,8 @@ import keyboards as kb
 
 logging.basicConfig(level=logging.INFO)
 
-# ВПИСЫВАЕМ НОВЫЙ ТОКЕН ПРЯМО СЮДА
-BOT_TOKEN = "9234201183:AAECHKqBr-unHgUAgzgL2DUWCT8NyEAe4w4"
+# Берем токен из переменных окружения Bothost, если там пусто - из кода
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9234201183:AAECHKqBr-unHgUAgzgL2DUWCT8NyEAe4w4")
 
 class OrderStates(StatesGroup):
     choosing_format = State()
@@ -22,7 +23,6 @@ class OrderStates(StatesGroup):
     waiting_for_date = State()
     waiting_for_data = State()
 
-# Инициализация бота
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 
@@ -61,14 +61,16 @@ async def choose_speed(callback: CallbackQuery, state: FSMContext):
     if format_type == "Электронный":
         await state.set_state(OrderStates.choosing_speed)
         text = "Вы выбрали электронный формат.\n\nВыберите срок, за который мы сделаем Ваш журнал:"
+        # Вызываем ТОЛЬКО новую функцию
         await callback.message.edit_text(text, reply_markup=kb.get_speed_menu_electro())
     else:
-        # Для печатной версии - запрос даты без кнопок
+        # Если печатный - убираем кнопки и просим дату
         await state.set_state(OrderStates.waiting_for_date)
         text = (
             "Вы выбрали печатный формат.\n\n"
             "Пожалуйста, напишите дату в формате **ДД.ММ.ГГ** (например, 04.07.25), к которой вам нужен журнал."
         )
+        # Кнопки стираются (reply_markup=None)
         await callback.message.edit_text(text, parse_mode="Markdown", reply_markup=None)
         
     await callback.answer()
@@ -90,12 +92,10 @@ async def show_templates_info(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_text(text)
     await callback.answer()
 
-# Обработка ввода даты
 @dp.message(OrderStates.waiting_for_date)
 async def process_date_input(message: Message, state: FSMContext):
     date_text = message.text.strip()
     
-    # Проверяем формат ДД.ММ.ГГ или ДД.ММ.ГГГГ
     if re.match(r'^\d{2}\.\d{2}\.\d{2,4}$', date_text):
         await state.update_data(speed=f"К дате: {date_text}")
         await state.set_state(OrderStates.waiting_for_data)
@@ -111,7 +111,6 @@ async def process_date_input(message: Message, state: FSMContext):
     else:
         await message.answer("Пожалуйста, введи дату в правильном формате: ДД.ММ.ГГ (например, 04.07.25)")
 
-# Сбор данных и "Готово"
 @dp.message(OrderStates.waiting_for_data)
 async def process_final_data(message: Message, state: FSMContext):
     user_data = await state.get_data()
